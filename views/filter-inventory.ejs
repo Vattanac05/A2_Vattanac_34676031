@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filter Inventory - Recipe Hub</title>
+    <link href="/node_modules/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <%- include('partials/navbar', { userId: userId }) %>
+    
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Advanced Inventory Filtering</h2>
+            <a href="/" class="btn btn-outline-secondary">Back to Dashboard</a>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Filter Options</h5>
+            </div>
+            <div class="card-body">
+                <form id="filterForm" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Ingredient Name</label>
+                        <input type="text" class="form-control" name="search" placeholder="Search ingredient...">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Category</label>
+                        <select class="form-select" name="category">
+                            <option value="">Any Category</option>
+                            <option value="Vegetables">Vegetables</option>
+                            <option value="Fruits">Fruits</option>
+                            <option value="Meat">Meat</option>
+                            <option value="Dairy">Dairy</option>
+                            <option value="Grains">Grains</option>
+                            <option value="Spices">Spices</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Location</label>
+                        <select class="form-select" name="location">
+                            <option value="">Any Location</option>
+                            <option value="Fridge">Fridge</option>
+                            <option value="Freezer">Freezer</option>
+                            <option value="Pantry">Pantry</option>
+                            <option value="Cupboard">Cupboard</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Min Cost ($)</label>
+                        <input type="number" class="form-control" name="minCost" step="0.01" min="0">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Max Cost ($)</label>
+                        <input type="number" class="form-control" name="maxCost" step="0.01" min="0">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Min Quantity</label>
+                        <input type="number" class="form-control" name="minQuantity" step="0.1" min="0">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Special Filters</label>
+                        <select class="form-select" name="special">
+                            <option value="">None</option>
+                            <option value="expiring">Expiring Soon (3 days)</option>
+                            <option value="lowStock">Low Stock (< 2 units)</option>
+                            <option value="highValue">High Value (> $10)</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary me-2">Apply Filters</button>
+                        <button type="button" id="clearFilters" class="btn btn-outline-secondary">Clear All</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div id="resultsContainer">
+            <div class="text-center py-3">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">Loading inventory items...</p>
+            </div>
+        </div>
+    </div>
+
+    <%- include('partials/footer') %>
+    
+    <script src="/node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const userId = '<%= userId %>';
+        
+       
+        function loadAllItems() {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/filter-inventory-' + userId, true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        const data = JSON.parse(xhr.responseText);
+                        displayResults(data.inventory);
+                    } else {
+                        document.getElementById('resultsContainer').innerHTML = '<div class="alert alert-danger">Error loading inventory items</div>';
+                    }
+                }
+            };
+            xhr.send();
+        }
+        
+        document.getElementById('filterForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const params = new URLSearchParams();
+            
+            for (let i = 0; i < formData.entries().length; i++) {
+                const entry = formData.entries()[i];
+                if (entry[1].trim()) {
+                    params.append(entry[0], entry[1]);
+                }
+            }
+            
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/filter-inventory-' + userId + '?' + params, true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        const data = JSON.parse(xhr.responseText);
+                        displayResults(data.inventory);
+                    } else {
+                        document.getElementById('resultsContainer').innerHTML = '<div class="alert alert-danger">Error loading results</div>';
+                    }
+                }
+            };
+            xhr.send();
+        });
+        
+        document.getElementById('clearFilters').addEventListener('click', function() {
+            document.getElementById('filterForm').reset();
+            loadAllItems(); 
+        });
+        
+        function displayResults(inventory) {
+            const container = document.getElementById('resultsContainer');
+            
+            if (inventory.length === 0) {
+                container.innerHTML = '<div class="alert alert-warning">No inventory items found matching your criteria</div>';
+                return;
+            }
+            
+            let html = '<h5>Found ' + inventory.length + ' item(s)</h5><div class="table-responsive"><table class="table table-striped">';
+            html += '<thead><tr><th>Ingredient</th><th>Category</th><th>Quantity</th><th>Location</th><th>Cost</th><th>Expiry Date</th></tr></thead><tbody>';
+            
+            for (let i = 0; i < inventory.length; i++) {
+                const item = inventory[i];
+                const currentDate = new Date();
+                const expiryDate = new Date(item.expirationDate);
+                const threeDaysFromNow = new Date();
+                threeDaysFromNow.setDate(currentDate.getDate() + 3);
+                
+                const isExpiring = expiryDate <= threeDaysFromNow;
+                const isLowStock = item.quantity < 2;
+                
+                const rowClass = isExpiring ? 'table-warning' : (isLowStock ? 'table-info' : '');
+                const costRounded = Math.round(item.cost * 100) / 100;
+                const formattedDate = expiryDate.getMonth() + 1 + '/' + expiryDate.getDate() + '/' + expiryDate.getFullYear();
+                const dateClass = isExpiring ? 'text-warning fw-bold' : 'text-success';
+                
+                html += '<tr class="' + rowClass + '">';
+                html += '<td><strong>' + item.ingredientName + '</strong></td>';
+                html += '<td><span class="badge bg-secondary">' + item.category + '</span></td>';
+                html += '<td>' + item.quantity + ' ' + item.unit + '</td>';
+                html += '<td>' + item.location + '</td>';
+                html += '<td>$' + costRounded + '</td>';
+                html += '<td class="' + dateClass + '">' + formattedDate + '</td>';
+                html += '</tr>';
+            }
+            
+            html += '</tbody></table></div>';
+            container.innerHTML = html;
+        }
+        
+       
+        loadAllItems();
+    </script>
+</body>
+</html>

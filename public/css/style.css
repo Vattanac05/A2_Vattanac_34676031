@@ -1,0 +1,57 @@
+body {
+    background-color: #f8f9fa;
+}
+
+.banner {
+    background: linear-gradient(135deg, #007bff, #6c757d);
+    color: white;
+    padding: 60px 0;
+    text-align: center;
+}
+
+.stat-card {
+    transition: transform 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+}
+
+.card {
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.navbar-brand {
+    font-weight: 600;
+}
+
+.btn {
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+.form-control, .form-select {
+    border-radius: 6px;
+}
+
+.alert {
+    border-radius: 8px;
+    border: none;
+}
+
+.badge {
+    font-weight: 500;
+    padding: 6px 10px;
+    border-radius: 15px;
+}
+
+@media (max-width: 768px) {
+    .banner {
+        padding: 40px 0;
+    }
+    
+    .banner h1 {
+        font-size: 2rem;
+    }
+}

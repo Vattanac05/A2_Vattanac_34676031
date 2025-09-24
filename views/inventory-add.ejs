@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Inventory Item - Recipe Hub</title>
+    <link href="/node_modules/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <%- include('partials/navbar', { userId: userId }) %>
+    
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Add Inventory Item</h3>
+                    </div>
+                    <div class="card-body">
+                        <div id="alertContainer"></div>
+                        
+                        <form id="inventoryForm">
+                            <div class="row">
+                                <div class="col-md-8 mb-3">
+                                    <label for="ingredientName" class="form-label">Ingredient Name *</label>
+                                    <input type="text" class="form-control" id="ingredientName" name="ingredientName" required>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="category" class="form-label">Category *</label>
+                                    <select class="form-select" id="category" name="category" required>
+                                        <option value="">Select category</option>
+                                        <option value="Vegetables">Vegetables</option>
+                                        <option value="Fruits">Fruits</option>
+                                        <option value="Meat">Meat</option>
+                                        <option value="Dairy">Dairy</option>
+                                        <option value="Grains">Grains</option>
+                                        <option value="Spices">Spices</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="quantity" class="form-label">Quantity *</label>
+                                    <input type="number" class="form-control" id="quantity" name="quantity" min="0" step="0.1" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="unit" class="form-label">Unit *</label>
+                                    <select class="form-select" id="unit" name="unit" required>
+                                        <option value="">Select unit</option>
+                                        <option value="pieces">Pieces</option>
+                                        <option value="kg">Kilograms</option>
+                                        <option value="g">Grams</option>
+                                        <option value="liters">Liters</option>
+                                        <option value="ml">Milliliters</option>
+                                        <option value="cups">Cups</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="location" class="form-label">Storage Location *</label>
+                                    <select class="form-select" id="location" name="location" required>
+                                        <option value="">Select location</option>
+                                        <option value="Fridge">Fridge</option>
+                                        <option value="Freezer">Freezer</option>
+                                        <option value="Pantry">Pantry</option>
+                                        <option value="Cupboard">Cupboard</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="cost" class="form-label">Cost ($) *</label>
+                                    <input type="number" class="form-control" id="cost" name="cost" min="0" step="0.01" required>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="purchaseDate" class="form-label">Purchase Date *</label>
+                                    <input type="date" class="form-control" id="purchaseDate" name="purchaseDate" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="expirationDate" class="form-label">Expiration Date *</label>
+                                    <input type="date" class="form-control" id="expirationDate" name="expirationDate" required>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <a href="/inventory-<%= userId %>" class="btn btn-secondary me-md-2">Cancel</a>
+                                <button type="submit" class="btn btn-success">Add to Inventory</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%- include('partials/footer') %>
+    
+    <script src="/node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+   <script>
+        const userId = '<%= userId %>';
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date();
+            const todayString = today.getFullYear() + '-' + 
+                               (today.getMonth() + 1).toString().padStart(2, '0') + '-' + 
+                               today.getDate().toString().padStart(2, '0');
+            document.getElementById('purchaseDate').value = todayString;
+            
+            const nextWeek = new Date();
+            nextWeek.setDate(nextWeek.getDate() + 7);
+            const nextWeekString = nextWeek.getFullYear() + '-' + 
+                                  (nextWeek.getMonth() + 1).toString().padStart(2, '0') + '-' + 
+                                  nextWeek.getDate().toString().padStart(2, '0');
+            document.getElementById('expirationDate').value = nextWeekString;
+        });
+        
+        function showAlert(message, type) {
+            if (!type) type = 'danger';
+            
+            const alertContainer = document.getElementById('alertContainer');
+            alertContainer.innerHTML = '<div class="alert alert-' + type + ' alert-dismissible fade show" role="alert">' +
+                                      message +
+                                      '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                                      '</div>';
+        }
+        
+        document.getElementById('inventoryForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const inventoryData = {
+                ingredientName: formData.get('ingredientName'),
+                quantity: parseFloat(formData.get('quantity')),
+                unit: formData.get('unit'),
+                category: formData.get('category'),
+                purchaseDate: formData.get('purchaseDate'),
+                expirationDate: formData.get('expirationDate'),
+                location: formData.get('location'),
+                cost: parseFloat(formData.get('cost'))
+            };
+            
+            fetch('/inventory-add-' + userId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(inventoryData)
+            }).then(function(response) {
+                return response.json();
+            }).then(function(result) {
+                if (result.success) {
+                    showAlert('Inventory item added successfully!', 'success');
+                    document.getElementById('inventoryForm').reset();
+                    
+                    const today = new Date();
+                    const todayString = today.getFullYear() + '-' + 
+                                       (today.getMonth() + 1).toString().padStart(2, '0') + '-' + 
+                                       today.getDate().toString().padStart(2, '0');
+                    document.getElementById('purchaseDate').value = todayString;
+                    
+                    const nextWeek = new Date();
+                    nextWeek.setDate(nextWeek.getDate() + 7);
+                    const nextWeekString = nextWeek.getFullYear() + '-' + 
+                                          (nextWeek.getMonth() + 1).toString().padStart(2, '0') + '-' + 
+                                          nextWeek.getDate().toString().padStart(2, '0');
+                    document.getElementById('expirationDate').value = nextWeekString;
+                    
+                    setTimeout(function() {
+                        window.location.href = '/inventory-' + userId;
+                    }, 2000);
+                } else {
+                    showAlert(result.message || 'Error adding inventory item');
+                }
+            }).catch(function(error) {
+                showAlert('Network error. Please try again.');
+            });
+        });
+    </script>
+</body>
+</html>

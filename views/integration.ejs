@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recipe-Inventory Integration - Recipe Hub</title>
+    <link href="/node_modules/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <%- include('partials/navbar', { userId: userId }) %>
+    
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Recipe-Inventory Integration</h2>
+            <a href="/" class="btn btn-outline-secondary">Back to Dashboard</a>
+        </div>
+        
+        <div class="row g-4 mb-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Recipe Ingredient Checker</h5>
+                    </div>
+                    <div class="card-body">
+                        <p>Check if you have all ingredients for a specific recipe</p>
+                        <select class="form-select mb-3" id="recipeSelect">
+                            <option value="">Select a recipe to check...</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="checkRecipeIngredients()">Check Ingredients</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Integration Results</h5>
+            </div>
+            <div class="card-body">
+                <div id="integrationResults">
+                    <div class="text-center py-4">
+                        <h6>Select a recipe above to check ingredients</h6>
+                        <p class="text-muted">Choose a recipe from the dropdown to see if you have all the required ingredients</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h6>Shopping List Generator</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="small">Generate shopping list for missing ingredients</p>
+                        <div id="shoppingList" class="text-muted">
+                            Check a recipe first to generate shopping list
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h6>Quick Stats</h6>
+                    </div>
+                    <div class="card-body">
+                        <div id="quickStats">
+                            <div class="row text-center">
+                                <div class="col-6">
+                                    <h5 id="totalRecipesCount">0</h5>
+                                    <small>Total Recipes</small>
+                                </div>
+                                <div class="col-6">
+                                    <h5 id="totalIngredientsCount">0</h5>
+                                    <small>Total Ingredients</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%- include('partials/footer') %>
+    
+    <script src="/node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+   <script>
+        const userId = '<%= userId %>';
+        
+        function loadRecipes() {
+            const xhr1 = new XMLHttpRequest();
+            xhr1.open('GET', '/recipes-' + userId, true);
+            xhr1.onreadystatechange = function() {
+                if (xhr1.readyState === 4) {
+                    if (xhr1.status === 200) {
+                        const xhr2 = new XMLHttpRequest();
+                        xhr2.open('GET', '/filter-recipes-' + userId, true);
+                        xhr2.onreadystatechange = function() {
+                            if (xhr2.readyState === 4) {
+                                if (xhr2.status === 200) {
+                                    const data = JSON.parse(xhr2.responseText);
+                                    
+                                    const select = document.getElementById('recipeSelect');
+                                    select.innerHTML = '<option value="">Select a recipe to check...</option>';
+                                    
+                                    if (data.recipes && data.recipes.length > 0) {
+                                        for (let i = 0; i < data.recipes.length; i++) {
+                                            const recipe = data.recipes[i];
+                                            select.innerHTML += '<option value="' + recipe.recipeId + '">' + recipe.title + '</option>';
+                                        }
+                                    }
+                                    
+                                    document.getElementById('totalRecipesCount').textContent = data.recipes ? data.recipes.length : 0;
+                                } else {
+                                    console.error('Error loading recipes');
+                                }
+                            }
+                        };
+                        xhr2.send();
+                    } else {
+                        console.error('Error loading recipes');
+                    }
+                }
+            };
+            xhr1.send();
+        }
+        
+        function loadInventoryCount() {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/filter-inventory-' + userId, true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        const data = JSON.parse(xhr.responseText);
+                        document.getElementById('totalIngredientsCount').textContent = data.inventory ? data.inventory.length : 0;
+                    } else {
+                        console.error('Error loading inventory count');
+                    }
+                }
+            };
+            xhr.send();
+        }
+        
+        function checkRecipeIngredients() {
+            const recipeId = document.getElementById('recipeSelect').value;
+            if (!recipeId) {
+                alert('Please select a recipe first');
+                return;
+            }
+            
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/check-recipe-ingredients-' + recipeId + '-' + userId, true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        const data = JSON.parse(xhr.responseText);
+                        
+                        if (data.success) {
+                            displayIngredientCheck(data);
+                            generateShoppingList(data);
+                        }
+                    } else {
+                        document.getElementById('integrationResults').innerHTML = '<div class="alert alert-danger">Error checking ingredients</div>';
+                    }
+                }
+            };
+            xhr.send();
+        }
+        
+        function displayIngredientCheck(data) {
+            const container = document.getElementById('integrationResults');
+            
+            let html = '<h6>Recipe: ' + data.recipe.title + '</h6>';
+            
+            if (data.canMakeRecipe) {
+                html += '<div class="alert alert-success"><strong>Good news!</strong> You have all ingredients to make this recipe!</div>';
+            } else {
+                html += '<div class="alert alert-warning"><strong>Missing ingredients:</strong> You need to buy some items first.</div>';
+            }
+            
+            html += '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Ingredient</th><th>Status</th><th>Available</th></tr></thead><tbody>';
+            
+            for (let i = 0; i < data.ingredientAnalysis.length; i++) {
+                const analysis = data.ingredientAnalysis[i];
+                const statusClass = analysis.available ? 'table-success' : 'table-danger';
+                const statusIcon = analysis.available ? '✓' : '✗';
+                let availableText = 'Not available';
+                
+                if (analysis.available) {
+                    const items = [];
+                    for (let j = 0; j < analysis.matchingItems.length; j++) {
+                        const item = analysis.matchingItems[j];
+                        items.push(item.quantity + ' ' + item.unit);
+                    }
+                    availableText = items.join(', ');
+                }
+                
+                html += '<tr class="' + statusClass + '">';
+                html += '<td>' + analysis.ingredient + '</td>';
+                html += '<td><strong>' + statusIcon + ' ' + (analysis.available ? 'Available' : 'Missing') + '</strong></td>';
+                html += '<td>' + availableText + '</td>';
+                html += '</tr>';
+            }
+            
+            html += '</tbody></table></div>';
+            container.innerHTML = html;
+        }
+        
+        function generateShoppingList(data) {
+            const container = document.getElementById('shoppingList');
+            
+            if (data.canMakeRecipe) {
+                container.innerHTML = '<div class="alert alert-success">No shopping needed! You have everything.</div>';
+                return;
+            }
+            
+            if (data.missingIngredients.length === 0) {
+                container.innerHTML = '<div class="text-muted">No missing ingredients</div>';
+                return;
+            }
+            
+            let html = '<h6>Shopping List:</h6><ul class="list-group list-group-flush">';
+            for (let i = 0; i < data.missingIngredients.length; i++) {
+                const ingredient = data.missingIngredients[i];
+                html += '<li class="list-group-item py-1">' + ingredient + '</li>';
+            }
+            html += '</ul>';
+            
+            container.innerHTML = html;
+        }
+        
+       
+        loadRecipes();
+        loadInventoryCount();
+    </script>
+</body>
+</html>

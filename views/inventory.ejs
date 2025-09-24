@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Inventory - Recipe Hub</title>
+    <link href="/node_modules/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <%- include('partials/navbar', { userId: userId }) %>
+    
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>My Inventory (<%= analytics.totalItems %>)</h2>
+                <p class="text-muted">Total Value: $<%= analytics.totalValue %></p>
+            </div>
+            <a href="/inventory-add-<%= userId %>" class="btn btn-success">Add New Item</a>
+        </div>
+        
+        <% if (inventory.length === 0) { %>
+        <div class="text-center py-5">
+            <h4>No Inventory Items Found</h4>
+            <p class="text-muted">Add some ingredients to your inventory.</p>
+            <a href="/inventory-add-<%= userId %>" class="btn btn-success">Add First Item</a>
+        </div>
+        <% } else { %>
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-danger">
+                    <tr class="bg-success">
+                        <th>Ingredient</th>
+                        <th>Category</th>
+                        <th>Quantity</th>
+                        <th>Location</th>
+                        <th>Cost</th>
+                        <th>Purchase Date</th>
+                        <th>Expiry Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% inventory.forEach(item => { %>
+                    <tr>
+                        <td><strong><%= item.ingredientName %></strong></td>
+                        <td>
+                            <span class="badge bg-secondary"><%= item.category %></span>
+                        </td>
+                        <td>
+                            <span class="<%= item.quantity < 2 ? 'text-warning' : '' %>">
+                                <%= item.quantity %> <%= item.unit %>
+                            </span>
+                        </td>
+                        <td><%= item.location %></td>
+                        <td>$<%= item.cost.toFixed(2) %></td>
+                        <td><%= new Date(item.purchaseDate).toLocaleDateString() %></td>
+                        <td>
+                            <span class="<%= new Date(item.expirationDate) <= new Date(Date.now() + 3*24*60*60*1000) ? 'text-warning' : 'text-success' %>">
+                                <%= new Date(item.expirationDate).toLocaleDateString() %>
+                            </span>
+                        </td>
+                        <td>
+                            <button class="btn btn-outline-danger btn-sm" onclick="deleteItem('<%= item.inventoryId %>', '<%= item.ingredientName %>')">
+                                <i class="bi bi-trash"></i> Remove
+                            </button>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+        <% } %>
+    </div>
+
+    <%- include('partials/footer') %>
+    
+    <script src="/node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+        const userId = '<%= userId %>';
+        
+        function showAlert(message, type) {
+            if (!type) type = 'info';
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-' + type + ' alert-dismissible fade show position-fixed';
+            alertDiv.style.top = '20px';
+            alertDiv.style.right = '20px';
+            alertDiv.style.zIndex = '1050';
+            alertDiv.innerHTML = message + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(function() {
+                alertDiv.remove();
+            }, 5000);
+        }
+        
+        function deleteItem(inventoryId, ingredientName) {
+            if (!confirm('Remove "' + ingredientName + '" from inventory?')) {
+                return;
+            }
+            
+            fetch('/inventory-' + inventoryId + '-' + userId, { 
+                method: 'DELETE' 
+            }).then(function(response) {
+                return response.json();
+            }).then(function(result) {
+                if (result.success) {
+                    showAlert('"' + ingredientName + '" removed from inventory!', 'success');
+                    setTimeout(function() {
+                        location.reload();
+                    }, 1000);
+                } else {
+                    showAlert(result.message || 'Error removing item', 'danger');
+                }
+            }).catch(function(error) {
+                showAlert('Network error', 'danger');
+            });
+        }
+    </script>
+</body>
+</html>

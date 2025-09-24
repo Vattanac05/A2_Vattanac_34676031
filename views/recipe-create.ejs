@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Recipe - Recipe Hub</title>
+    <link href="/node_modules/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <%- include('partials/navbar', { userId: userId }) %>
+    
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Create New Recipe</h3>
+                    </div>
+                    <div class="card-body">
+                        <div id="alertContainer"></div>
+                        
+                        <form id="recipeForm">
+                            <div class="mb-3">
+                                <label for="title" class="form-label">Recipe Title *</label>
+                                <input type="text" class="form-control" id="title" name="title" required>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="cuisineType" class="form-label">Cuisine Type *</label>
+                                    <input type="text" class="form-control" id="cuisineType" name="cuisineType" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="mealType" class="form-label">Meal Type *</label>
+                                    <select class="form-select" id="mealType" name="mealType" required>
+                                        <option value="">Select meal type</option>
+                                        <option value="Breakfast">Breakfast</option>
+                                        <option value="Lunch">Lunch</option>
+                                        <option value="Dinner">Dinner</option>
+                                        <option value="Snack">Snack</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="difficulty" class="form-label">Difficulty *</label>
+                                    <select class="form-select" id="difficulty" name="difficulty" required>
+                                        <option value="">Select difficulty</option>
+                                        <option value="Easy">Easy</option>
+                                        <option value="Medium">Medium</option>
+                                        <option value="Hard">Hard</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="prepTime" class="form-label">Prep Time (minutes) *</label>
+                                    <input type="number" class="form-control" id="prepTime" name="prepTime" min="1" required>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="servings" class="form-label">Servings *</label>
+                                    <input type="number" class="form-control" id="servings" name="servings" min="1" required>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="ingredients" class="form-label">Ingredients * (one per line)</label>
+                                <textarea class="form-control" id="ingredients" name="ingredients" rows="4" required placeholder="400g spaghetti&#10;4 large eggs&#10;100g cheese"></textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="instructions" class="form-label">Instructions * (one per line)</label>
+                                <textarea class="form-control" id="instructions" name="instructions" rows="4" required placeholder="Boil water&#10;Cook pasta&#10;Mix ingredients"></textarea>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <a href="/recipes-<%= userId %>" class="btn btn-secondary me-md-2">Cancel</a>
+                                <button type="submit" class="btn btn-success">Create Recipe</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%- include('partials/footer') %>
+    
+    <script src="/node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+   <script>
+        const userId = '<%= userId %>';
+        
+        function showAlert(message, type) {
+            if (!type) type = 'danger';
+            
+            const alertContainer = document.getElementById('alertContainer');
+            alertContainer.innerHTML = '<div class="alert alert-' + type + ' alert-dismissible fade show" role="alert">' +
+                                      message +
+                                      '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                                      '</div>';
+        }
+        
+        document.getElementById('recipeForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const recipeData = {
+                title: formData.get('title'),
+                ingredients: formData.get('ingredients'),
+                instructions: formData.get('instructions'),
+                mealType: formData.get('mealType'),
+                cuisineType: formData.get('cuisineType'),
+                prepTime: parseInt(formData.get('prepTime')),
+                difficulty: formData.get('difficulty'),
+                servings: parseInt(formData.get('servings'))
+            };
+            
+            fetch('/recipe-create-' + userId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(recipeData)
+            }).then(function(response) {
+                return response.json();
+            }).then(function(result) {
+                if (result.success) {
+                    showAlert('Recipe created successfully!', 'success');
+                    document.getElementById('recipeForm').reset();
+                    setTimeout(function() {
+                        window.location.href = '/recipe-' + result.recipe.recipeId + '-' + userId;
+                    }, 2000);
+                } else {
+                    showAlert(result.message || 'Error creating recipe');
+                }
+            }).catch(function(error) {
+                showAlert('Network error. Please try again.');
+            });
+        });
+    </script>
+</body>
+</html>

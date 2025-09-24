@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filter Recipes - Recipe Hub</title>
+    <link href="/node_modules/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <%- include('partials/navbar', { userId: userId }) %>
+    
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Advanced Recipe Filtering</h2>
+            <a href="/" class="btn btn-outline-secondary">Back to Dashboard</a>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Filter Options</h5>
+            </div>
+            <div class="card-body">
+                <form id="filterForm" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Recipe Title</label>
+                        <input type="text" class="form-control" name="search" placeholder="Search title...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Difficulty</label>
+                        <select class="form-select" name="difficulty">
+                            <option value="">Any Difficulty</option>
+                            <option value="Easy">Easy</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Hard">Hard</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Cuisine Type</label>
+                        <input type="text" class="form-control" name="cuisineType" placeholder="e.g. Italian, Indian...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Meal Type</label>
+                        <select class="form-select" name="mealType">
+                            <option value="">Any Meal</option>
+                            <option value="Breakfast">Breakfast</option>
+                            <option value="Lunch">Lunch</option>
+                            <option value="Dinner">Dinner</option>
+                            <option value="Snack">Snack</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Min Prep Time (mins)</label>
+                        <input type="number" class="form-control" name="minTime" min="0">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Max Prep Time (mins)</label>
+                        <input type="number" class="form-control" name="maxTime" min="0">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Min Servings</label>
+                        <input type="number" class="form-control" name="minServings" min="1">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Max Servings</label>
+                        <input type="number" class="form-control" name="maxServings" min="1">
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary me-2">Apply Filters</button>
+                        <button type="button" id="clearFilters" class="btn btn-outline-secondary">Clear All</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div id="resultsContainer">
+            <div class="text-center py-3">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">Loading recipes...</p>
+            </div>
+        </div>
+    </div>
+
+    <%- include('partials/footer') %>
+    
+    <script src="/node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+   <script>
+        const userId = '<%= userId %>';
+        
+        
+        function loadAllRecipes() {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/filter-recipes-' + userId, true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        const data = JSON.parse(xhr.responseText);
+                        displayResults(data.recipes);
+                    } else {
+                        document.getElementById('resultsContainer').innerHTML = '<div class="alert alert-danger">Error loading recipes</div>';
+                    }
+                }
+            };
+            xhr.send();
+        }
+        
+        document.getElementById('filterForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const params = new URLSearchParams();
+            
+            const entries = formData.entries();
+            for (let entry = entries.next(); !entry.done; entry = entries.next()) {
+                const key = entry.value[0];
+                const value = entry.value[1];
+                if (value.trim()) {
+                    params.append(key, value);
+                }
+            }
+            
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/filter-recipes-' + userId + '?' + params, true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        const data = JSON.parse(xhr.responseText);
+                        displayResults(data.recipes);
+                    } else {
+                        document.getElementById('resultsContainer').innerHTML = '<div class="alert alert-danger">Error loading results</div>';
+                    }
+                }
+            };
+            xhr.send();
+        });
+        
+        document.getElementById('clearFilters').addEventListener('click', function() {
+            document.getElementById('filterForm').reset();
+            loadAllRecipes(); 
+        });
+        
+        function displayResults(recipes) {
+            const container = document.getElementById('resultsContainer');
+            
+            if (recipes.length === 0) {
+                container.innerHTML = '<div class="alert alert-warning">No recipes found matching your criteria</div>';
+                return;
+            }
+            
+            let html = '<h5>Found ' + recipes.length + ' recipe(s)</h5><div class="table-responsive"><table class="table table-striped">';
+            html += '<thead><tr><th>Title</th><th>Cuisine</th><th>Difficulty</th><th>Prep Time</th><th>Servings</th><th>Meal Type</th></tr></thead><tbody>';
+            
+            for (let i = 0; i < recipes.length; i++) {
+                const recipe = recipes[i];
+                let difficultyBadge = 'success';
+                if (recipe.difficulty === 'Medium') {
+                    difficultyBadge = 'warning';
+                } else if (recipe.difficulty === 'Hard') {
+                    difficultyBadge = 'danger';
+                }
+                
+                html += '<tr>';
+                html += '<td><strong>' + recipe.title + '</strong></td>';
+                html += '<td>' + recipe.cuisineType + '</td>';
+                html += '<td><span class="badge bg-' + difficultyBadge + '">' + recipe.difficulty + '</span></td>';
+                html += '<td>' + recipe.prepTime + ' mins</td>';
+                html += '<td>' + recipe.servings + '</td>';
+                html += '<td>' + recipe.mealType + '</td>';
+                html += '</tr>';
+            }
+            
+            html += '</tbody></table></div>';
+            container.innerHTML = html;
+        }
+        
+     
+        loadAllRecipes();
+    </script>
+</body>
+</html>

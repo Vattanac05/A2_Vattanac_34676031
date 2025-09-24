@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= recipe.title %> - Recipe Hub</title>
+    <link href="/node_modules/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <%- include('partials/navbar', { userId: userId }) %>
+    
+    <div class="container mt-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Home</a></li>
+                <li class="breadcrumb-item"><a href="/recipes-<%= userId %>">Recipes</a></li>
+                <li class="breadcrumb-item active"><%= recipe.title %></li>
+            </ol>
+        </nav>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1><%= recipe.title %></h1>
+                        <p class="mb-0">Created: <%= new Date(recipe.createdDate).toLocaleDateString() %></p>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <span class="badge bg-primary me-2"><%= recipe.cuisineType %></span>
+                        <span class="badge bg-secondary me-2"><%= recipe.mealType %></span>
+                        <span class="badge bg-<%= recipe.difficulty === 'Easy' ? 'success' : recipe.difficulty === 'Medium' ? 'warning' : 'danger' %>">
+                            <%= recipe.difficulty %>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-6">
+                        <h4><%= recipe.prepTime %> minutes</h4>
+                        <p class="text-muted">Prep Time</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h4><%= recipe.servings %></h4>
+                        <p class="text-muted">Servings</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-success text-white">
+                        <h5>Ingredients</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            <% recipe.ingredients.forEach((ingredient) => { %>
+                            <li class="list-group-item">
+                                <span><%= ingredient %></span>
+                            </li>
+                            <% }); %>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-primary text-white">
+                        <h5>Instructions</h5>
+                    </div>
+                    <div class="card-body">
+                        <ol class="list-group list-group-numbered">
+                            <% recipe.instructions.forEach((instruction) => { %>
+                            <li class="list-group-item" style="display: flex;">
+                                <div class="ms-2 me-auto">
+                                    <%= instruction %>
+                                </div>
+                            </li>
+                            <% }); %>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <button class="btn btn-danger" onclick="deleteRecipe()">Delete Recipe</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%- include('partials/footer') %>
+    
+    <script src="/node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+   <script>
+        const recipe = <%- JSON.stringify(recipe) %>;
+        const userId = '<%= userId %>';
+        
+        function showAlert(message, type) {
+            if (!type) type = 'info';
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-' + type + ' alert-dismissible fade show position-fixed';
+            alertDiv.style.top = '20px';
+            alertDiv.style.right = '20px';
+            alertDiv.style.zIndex = '1050';
+            alertDiv.innerHTML = message + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(function() {
+                alertDiv.remove();
+            }, 5000);
+        }
+        
+        function deleteRecipe() {
+            if (!confirm('Delete "' + recipe.title + '"?')) {
+                return;
+            }
+            
+            fetch('/recipe-' + recipe.recipeId + '-' + userId, { 
+                method: 'DELETE' 
+            }).then(function(response) {
+                return response.json();
+            }).then(function(result) {
+                if (result.success) {
+                    showAlert('Recipe deleted successfully!', 'success');
+                    setTimeout(function() {
+                        window.location.href = '/recipes-' + userId;
+                    }, 2000);
+                } else {
+                    showAlert(result.message || 'Error deleting recipe', 'danger');
+                }
+            }).catch(function(error) {
+                showAlert('Error deleting recipe', 'danger');
+            });
+        }
+    </script>
+</body>
+</html>

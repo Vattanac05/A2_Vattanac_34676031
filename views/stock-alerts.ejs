@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Alerts - Recipe Hub</title>
+    <link href="/node_modules/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <%- include('partials/navbar', { userId: userId }) %>
+    
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Stock Alerts Dashboard</h2>
+            <a href="/" class="btn btn-outline-secondary">Back to Dashboard</a>
+        </div>
+        
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="card border-warning">
+                    <div class="card-body text-center">
+                        <h3 class="text-warning" id="expiringCount">0</h3>
+                        <p class="mb-0">Items Expiring Soon</p>
+                        <small class="text-muted">(Next 3 days)</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-danger">
+                    <div class="card-body text-center">
+                        <h3 class="text-danger" id="lowStockCount">0</h3>
+                        <p class="mb-0">Low Stock Items</p>
+                        <small class="text-muted">(Less than 2 units)</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-info">
+                    <div class="card-body text-center">
+                        <h3 class="text-info" id="totalAlerts">0</h3>
+                        <p class="mb-0">Total Inventory Items</p>
+                        <small class="text-muted">All items in stock</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0">Items Expiring Soon</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="expiringItems">
+                            <div class="text-center py-3">
+                                <div class="spinner-border text-warning" role="status"></div>
+                                <p class="mt-2">Loading expiring items...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="mb-0">Low Stock Items</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="lowStockItems">
+                            <div class="text-center py-3">
+                                <div class="spinner-border text-danger" role="status"></div>
+                                <p class="mt-2">Loading low stock items...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">📊 Inventory Overview by Category</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="allItemsTable">
+                            <div class="text-center py-3">
+                                <div class="spinner-border text-info" role="status"></div>
+                                <p class="mt-2">Loading inventory...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%- include('partials/footer') %>
+    
+    <script src="/node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+   <script>
+        const userId = '<%= userId %>';
+        
+        function loadStockAlerts() {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/stock-alerts-detailed-' + userId, true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        const data = JSON.parse(xhr.responseText);
+                        
+                        if (data.success) {
+                            updateAlertCounts(data);
+                            displayExpiringItems(data.expiring);
+                            displayLowStockItems(data.lowStock);
+                            displayAllItems(data.allItems);
+                        }
+                    } else {
+                        console.error('Error loading stock alerts');
+                    }
+                }
+            };
+            xhr.send();
+        }
+        
+        function updateAlertCounts(data) {
+            document.getElementById('expiringCount').textContent = data.expiring.length;
+            document.getElementById('lowStockCount').textContent = data.lowStock.length;
+            document.getElementById('totalAlerts').textContent = data.allItems.length;
+        }
+        
+        function displayExpiringItems(items) {
+            const container = document.getElementById('expiringItems');
+            
+            if (items.length === 0) {
+                container.innerHTML = '<div class="alert alert-success">No items expiring soon!</div>';
+                return;
+            }
+            
+            let html = '<div class="list-group list-group-flush">';
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                const currentDate = new Date();
+                const expiryDate = new Date(item.expirationDate);
+                const timeDiff = expiryDate - currentDate;
+                const daysToExpiry = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
+                const urgencyClass = daysToExpiry <= 1 ? 'list-group-item-danger' : 'list-group-item-warning';
+                const badgeClass = daysToExpiry <= 1 ? 'bg-danger' : 'bg-warning';
+                const dayText = daysToExpiry !== 1 ? 's' : '';
+                const formattedDate = (expiryDate.getMonth() + 1) + '/' + expiryDate.getDate() + '/' + expiryDate.getFullYear();
+                
+                html += '<div class="list-group-item ' + urgencyClass + '">';
+                html += '<div class="d-flex justify-content-between">';
+                html += '<div>';
+                html += '<h6 class="mb-1">' + item.ingredientName + '</h6>';
+                html += '<p class="mb-1">' + item.quantity + ' ' + item.unit + ' - ' + item.location + '</p>';
+                html += '<small>Expires: ' + formattedDate + '</small>';
+                html += '</div>';
+                html += '<span class="badge ' + badgeClass + ' rounded-pill">';
+                html += daysToExpiry + ' day' + dayText;
+                html += '</span>';
+                html += '</div>';
+                html += '</div>';
+            }
+            html += '</div>';
+            container.innerHTML = html;
+        }
+        
+        function displayLowStockItems(items) {
+            const container = document.getElementById('lowStockItems');
+            
+            if (items.length === 0) {
+                container.innerHTML = '<div class="alert alert-success">All items are well stocked!</div>';
+                return;
+            }
+            
+            let html = '<div class="list-group list-group-flush">';
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                const costRounded = Math.round(item.cost * 100) / 100;
+                
+                html += '<div class="list-group-item list-group-item-danger">';
+                html += '<div class="d-flex justify-content-between">';
+                html += '<div>';
+                html += '<h6 class="mb-1">' + item.ingredientName + '</h6>';
+                html += '<p class="mb-1">' + item.category + ' - ' + item.location + '</p>';
+                html += '<small>Cost: $' + costRounded + '</small>';
+                html += '</div>';
+                html += '<span class="badge bg-danger rounded-pill">';
+                html += item.quantity + ' ' + item.unit;
+                html += '</span>';
+                html += '</div>';
+                html += '</div>';
+            }
+            html += '</div>';
+            container.innerHTML = html;
+        }
+        
+        function displayAllItems(items) {
+            const container = document.getElementById('allItemsTable');
+            
+            if (items.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">No inventory items found</div>';
+                return;
+            }
+            
+            // Group items by category and calculate totals
+            const categoryStats = {};
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                const category = item.category;
+                if (!categoryStats[category]) {
+                    categoryStats[category] = {
+                        count: 0,
+                        totalValue: 0
+                    };
+                }
+                categoryStats[category].count += 1;
+                categoryStats[category].totalValue += item.cost;
+            }
+            
+            let html = '<div class="row g-3">';
+            
+          
+            const categoryNames = Object.keys(categoryStats);
+            categoryNames.sort();
+            
+            for (let i = 0; i < categoryNames.length; i++) {
+                const category = categoryNames[i];
+                const stats = categoryStats[category];
+                const itemText = stats.count === 1 ? 'item' : 'items';
+                const valueRounded = Math.round(stats.totalValue * 100) / 100;
+                
+                html += '<div class="col-md-4 col-sm-6">';
+                html += '<div class="p-3 border rounded bg-light">';
+                html += '<h6 class="fw-bold text-primary mb-2">' + category + '</h6>';
+                html += '<div class="text-muted">';
+                html += '<div>' + stats.count + ' ' + itemText + '</div>';
+                html += '<div>' + valueRounded + ' value</div>';
+                html += '</div>';
+                html += '</div>';
+                html += '</div>';
+            }
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+        
+        // Load data when page loads
+        loadStockAlerts();
+        
+        // Refresh data every 30 seconds
+        setInterval(loadStockAlerts, 30000);
+    </script>
+</body>
+</html>
