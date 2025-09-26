@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Signup - Recipe Hub</title>
+    <link
+      href="/node_modules/bootstrap/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <%- include('partials/navbar', { userId: userId }) %>
+
+    <div class="container mt-4">
+      <div class="row justify-content-center">
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header">
+              <h3>User Registration</h3>
+            </div>
+            <div class="card-body">
+              <div id="alertContainer"></div>
+
+              <form id="signupForm">
+                <div class="mb-3">
+                  <label for="fullname" class="form-label">Full Name *</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="fullname"
+                    name="fullname"
+                    required
+                  />
+                </div>
+
+                <div class="mb-3">
+                  <label for="email" class="form-label">Email *</label>
+                  <input
+                    type="email"
+                    class="form-control"
+                    id="email"
+                    name="email"
+                    required
+                  />
+                </div>
+
+                <div class="mb-3">
+                  <label for="password" class="form-label">Password *</label>
+                  <input
+                    type="password"
+                    class="form-control"
+                    id="password"
+                    name="password"
+                    required
+                  />
+                  <div class="form-text">
+                    Min 8 chars, include uppercase, lowercase, number, special
+                    char.
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label for="role" class="form-label">Role *</label>
+                  <select class="form-select" id="role" name="role" required>
+                    <option value="">Select Role</option>
+                    <option value="chef">Chef</option>
+                    <option value="manager">Manager</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+
+                <div class="mb-3">
+                  <label for="phone" class="form-label">Phone *</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="phone"
+                    name="phone"
+                    required
+                    placeholder="+923001234567"
+                  />
+                </div>
+
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                  <a href="/" class="btn btn-secondary me-md-2">Cancel</a>
+                  <button type="submit" class="btn btn-success">
+                    Register
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <%- include('partials/footer') %>
+
+    <script src="/node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      function showAlert(message, type) {
+        if (!type) type = "danger";
+        const alertContainer = document.getElementById("alertContainer");
+        alertContainer.innerHTML =
+          '<div class="alert alert-' +
+          type +
+          ' alert-dismissible fade show" role="alert">' +
+          message +
+          '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+          "</div>";
+      }
+
+      document
+        .getElementById("signupForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          const formData = new FormData(this);
+          const userData = {
+            fullname: formData.get("fullname"),
+            email: formData.get("email"),
+            password: formData.get("password"),
+            role: formData.get("role"),
+            phone: formData.get("phone"),
+          };
+
+          fetch("/signup-34676031", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(userData),
+          })
+            .then((res) => res.json())
+            .then((result) => {
+              if (result.success) {
+                showAlert("User registered successfully!", "success");
+                document.getElementById("signupForm").reset();
+              } else {
+                showAlert(result.message || "Error registering user");
+              }
+            })
+            .catch(() => showAlert("Network error. Please try again."));
+        });
+    </script>
+  </body>
+</html>

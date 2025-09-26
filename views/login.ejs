@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Login - Recipe Hub</title>
+    <link
+      href="/node_modules/bootstrap/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <%- include('partials/navbar', { userId : userId}) %>
+
+    <div class="container mt-4">
+      <div class="row justify-content-center">
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header">
+              <h3>User Login</h3>
+            </div>
+            <div class="card-body">
+              <div id="alertContainer"></div>
+
+              <form id="loginForm">
+                <div class="mb-3">
+                  <label for="email" class="form-label">Email *</label>
+                  <input
+                    type="email"
+                    class="form-control"
+                    id="email"
+                    name="email"
+                    required
+                  />
+                </div>
+
+                <div class="mb-3">
+                  <label for="password" class="form-label">Password *</label>
+                  <input
+                    type="password"
+                    class="form-control"
+                    id="password"
+                    name="password"
+                    required
+                  />
+                </div>
+
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                  <a href="/" class="btn btn-secondary me-md-2">Cancel</a>
+                  <button type="submit" class="btn btn-primary">Login</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <%- include('partials/footer') %>
+
+    <script src="/node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      function showAlert(message, type) {
+        if (!type) type = "danger";
+        const alertContainer = document.getElementById("alertContainer");
+        alertContainer.innerHTML =
+          '<div class="alert alert-' +
+          type +
+          ' alert-dismissible fade show" role="alert">' +
+          message +
+          '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+          "</div>";
+      }
+
+      document
+        .getElementById("loginForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          const formData = new FormData(this);
+          const userData = {
+            email: formData.get("email"),
+            password: formData.get("password"),
+          };
+
+          fetch("/login-34676031", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(userData),
+          })
+            .then((res) => res.json())
+            .then((result) => {
+              if (result.success) {
+                showAlert("Login successful! Redirecting...", "success");
+                setTimeout(() => {
+                  window.location.href = "/";
+                }, 1500);
+              } else {
+                showAlert(result.message || "Invalid credentials");
+              }
+            })
+            .catch(() => showAlert("Network error. Please try again."));
+        });
+    </script>
+  </body>
+</html>
