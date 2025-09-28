@@ -1,8 +1,11 @@
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
   <div class="container">
     <a class="navbar-brand" href="/">Recipe Hub</a>
-    <% if (userId) { %>
-    <span class="navbar-text ms-auto">Welcome <%= userId %></span>
-    <% } %>
+    <div class="ms-auto d-flex align-items-center">
+      <% if (userId) { %>
+      <span class="navbar-text me-3">Welcome <%= userId %></span>
+      <a href="/logout-34676031" class="btn btn-sm btn-outline-light">Logout</a>
+      <% } %>
+    </div>
   </div>
 </nav>

@@ -1,219 +1,302 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Recipe Hub</title>
-    <link href="/node_modules/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link
+      href="/node_modules/bootstrap/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
     <style>
-        .banner { background: linear-gradient(135deg, #007bff, #6c757d); color: white; padding: 60px 0; text-align: center; }
-        .stat-card { transition: transform 0.2s; }
-        .stat-card:hover { transform: translateY(-5px); }
+      .banner {
+        background: linear-gradient(135deg, #007bff, #6c757d);
+        color: white;
+        padding: 60px 0;
+        text-align: center;
+      }
+      .stat-card {
+        transition: transform 0.2s;
+      }
+      .stat-card:hover {
+        transform: translateY(-5px);
+      }
     </style>
-</head>
-<body>
+  </head>
+  <body>
     <%- include('partials/navbar', { userId: userId }) %>
-    
+
     <div class="banner">
-        <div class="container">
-            <h1 class="display-4 mb-3">Recipe Management System</h1>
-            <h3>Student: <%= userName %></h3>
-            <p class="lead">ID: <%= userId %></p>
-        </div>
+      <div class="container">
+        <h1 class="display-4 mb-3">Recipe Management System</h1>
+        <h3>Student: <%= userName %></h3>
+        <p class="lead">ID: <%= userId %></p>
+        <% if (email) { %>
+        <p class="lead">Email: <%= email %></p>
+        <% } %>
+      </div>
     </div>
 
     <div class="container my-5">
-        <div class="row g-4 mb-5">
-            <div class="col-md-3">
-                <div class="card stat-card text-center h-100 border-primary">
-                    <div class="card-body">
-                        <div class="display-4 text-primary mb-2"><%= totalRecipes %></div>
-                        <h5 class="card-title">Total Recipes</h5>
-                    </div>
-                </div>
+      <div class="row g-4 mb-5">
+        <div class="col-md-3">
+          <div class="card stat-card text-center h-100 border-primary">
+            <div class="card-body">
+              <div class="display-4 text-primary mb-2"><%= totalRecipes %></div>
+              <h5 class="card-title">Total Recipes</h5>
             </div>
-            <div class="col-md-3">
-                <div class="card stat-card text-center h-100 border-success">
-                    <div class="card-body">
-                        <div class="display-4 text-success mb-2"><%= totalInventoryItems %></div>
-                        <h5 class="card-title">Total Inventory</h5>
-                    </div>
-                </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card stat-card text-center h-100 border-success">
+            <div class="card-body">
+              <div class="display-4 text-success mb-2">
+                <%= totalInventoryItems %>
+              </div>
+              <h5 class="card-title">Total Inventory</h5>
             </div>
-            <div class="col-md-3">
-                <div class="card stat-card text-center h-100 border-warning">
-                    <div class="card-body">
-                        <div class="display-4 text-warning mb-2">$<%= inventoryValue %></div>
-                        <h5 class="card-title">Inventory Value</h5>
-                    </div>
-                </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card stat-card text-center h-100 border-warning">
+            <div class="card-body">
+              <div class="display-4 text-warning mb-2">
+                $<%= inventoryValue %>
+              </div>
+              <h5 class="card-title">Inventory Value</h5>
             </div>
-            <div class="col-md-3">
-                <div class="card stat-card text-center h-100 border-info">
-                    <div class="card-body">
-                        <div class="display-4 text-info mb-2"><%= totalCuisines %></div>
-                        <h5 class="card-title">Total Cuisines</h5>
-                    </div>
-                </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card stat-card text-center h-100 border-info">
+            <div class="card-body">
+              <div class="display-4 text-info mb-2"><%= totalCuisines %></div>
+              <h5 class="card-title">Total Cuisines</h5>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <% if (typeof totalUsers !== 'undefined') { %>
+      <div class="row g-4 mb-5">
+        <div class="col-md-3">
+          <div class="card stat-card text-center h-100 border-dark">
+            <div class="card-body">
+              <div class="display-4 text-dark mb-2"><%= totalUsers %></div>
+              <h5 class="card-title">Total Users</h5>
+            </div>
+          </div>
+        </div>
+      </div>
+      <% } %>
+
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="card">
+            <div class="card-header bg-primary text-white">
+              <h5 class="mb-0">Recipe Actions</h5>
+            </div>
+            <div class="card-body">
+              <div class="d-grid gap-2">
+                <a
+                  href="/recipe-create-<%= userId %>"
+                  class="btn btn-outline-primary"
+                  >Add Recipe</a
+                >
+                <a href="/recipes-<%= userId %>" class="btn btn-outline-primary"
+                  >View Recipes</a
+                >
+                <a
+                  href="/recipe-delete-<%= userId %>"
+                  class="btn btn-outline-danger"
+                  >Delete Recipes</a
+                >
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="card">
-                    <div class="card-header bg-primary text-white">
-                        <h5 class="mb-0">Recipe Actions</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="d-grid gap-2">
-                            <a href="/recipe-create-<%= userId %>" class="btn btn-outline-primary">Add Recipe</a>
-                            <a href="/recipes-<%= userId %>" class="btn btn-outline-primary">View Recipes</a>
-                            <a href="/recipe-delete-<%= userId %>" class="btn btn-outline-danger">Delete Recipes</a>
-                        </div>
-                    </div>
-                </div>
+        <div class="col-md-4">
+          <div class="card">
+            <div class="card-header bg-success text-white">
+              <h5 class="mb-0">Inventory Actions</h5>
             </div>
-
-            <div class="col-md-4">
-                <div class="card">
-                    <div class="card-header bg-success text-white">
-                        <h5 class="mb-0">Inventory Actions</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="d-grid gap-2">
-                            <a href="/inventory-add-<%= userId %>" class="btn btn-outline-success">Add Item</a>
-                            <a href="/inventory-<%= userId %>" class="btn btn-outline-success">View Inventory</a>
-                             <a href="/inventory-delete-<%= userId %>" class="btn btn-outline-danger">Delete Items</a>
-                        </div>
-                    </div>
-                </div>
+            <div class="card-body">
+              <div class="d-grid gap-2">
+                <a
+                  href="/inventory-add-<%= userId %>"
+                  class="btn btn-outline-success"
+                  >Add Item</a
+                >
+                <a
+                  href="/inventory-<%= userId %>"
+                  class="btn btn-outline-success"
+                  >View Inventory</a
+                >
+                <a
+                  href="/inventory-delete-<%= userId %>"
+                  class="btn btn-outline-danger"
+                  >Delete Items</a
+                >
+              </div>
             </div>
-
-            <div class="col-md-4">
-                <div class="card">
-                    <div class="card-header bg-warning text-dark">
-                        <h5 class="mb-0">HD Tasks</h5>
-                    </div>
-                    <div class="card-body">
-                         <div class="d-grid gap-2">
-                            <a href="/filter-recipes-page-<%= userId %>" class="btn btn-outline-primary">Filter Recipes</a>
-                            <a href="/filter-inventory-page-<%= userId %>" class="btn btn-outline-success">Filter Inventory</a>
-                            <a href="/stock-alerts-page-<%= userId %>" class="btn btn-outline-warning">Stock Alerts</a>
-                            <a href="/integration-page-<%= userId %>" class="btn btn-outline-info">Integration</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
+          </div>
         </div>
+
+        <div class="col-md-4">
+          <div class="card">
+            <div class="card-header bg-warning text-dark">
+              <h5 class="mb-0">HD Tasks</h5>
+            </div>
+            <div class="card-body">
+              <div class="d-grid gap-2">
+                <a
+                  href="/filter-recipes-page-<%= userId %>"
+                  class="btn btn-outline-primary"
+                  >Filter Recipes</a
+                >
+                <a
+                  href="/filter-inventory-page-<%= userId %>"
+                  class="btn btn-outline-success"
+                  >Filter Inventory</a
+                >
+                <a
+                  href="/stock-alerts-page-<%= userId %>"
+                  class="btn btn-outline-warning"
+                  >Stock Alerts</a
+                >
+                <a
+                  href="/integration-page-<%= userId %>"
+                  class="btn btn-outline-info"
+                  >Integration</a
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <%- include('partials/footer') %>
-    
+
     <script src="/node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-  <script>
-        const userId = '<%= userId %>';
-        
-        function showAlert(message, type) {
-            if (!type) type = 'info';
-            
-            const alertDiv = document.createElement('div');
-            alertDiv.className = 'alert alert-' + type + ' alert-dismissible fade show position-fixed';
-            alertDiv.style.top = '20px';
-            alertDiv.style.right = '20px';
-            alertDiv.style.zIndex = '1050';
-            alertDiv.innerHTML = message + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
-            document.body.appendChild(alertDiv);
-            
-            setTimeout(function() {
-                alertDiv.remove();
-            }, 5000);
-        }
+    <script>
+      const userId = "<%= userId %>";
 
-        function deleteLastRecipe() {
-            const xhr = new XMLHttpRequest();
-            xhr.open('GET', '/recipes-' + userId, true);
-            xhr.onreadystatechange = function() {
-                if (xhr.readyState === 4) {
-                    if (xhr.status === 200) {
-                        const data = JSON.parse(xhr.responseText);
-                        if (data.recipes && data.recipes.length > 0) {
-                            const lastRecipe = data.recipes[data.recipes.length - 1];
-                            
-                            const deleteXhr = new XMLHttpRequest();
-                            deleteXhr.open('DELETE', '/recipe-' + lastRecipe.recipeId + '-' + userId, true);
-                            deleteXhr.onreadystatechange = function() {
-                                if (deleteXhr.readyState === 4) {
-                                    if (deleteXhr.status === 200) {
-                                        const result = JSON.parse(deleteXhr.responseText);
-                                        if (result.success) {
-                                            showAlert('Last recipe deleted successfully!', 'success');
-                                            setTimeout(function() {
-                                                location.reload();
-                                            }, 1000);
-                                        }
-                                    }
-                                }
-                            };
-                            deleteXhr.send();
-                        }
-                    } else {
-                        showAlert('Error deleting recipe', 'danger');
-                    }
-                }
-            };
-            xhr.send();
-        }
+      function showAlert(message, type) {
+        if (!type) type = "info";
 
-        function deleteLastItem() {
-            const xhr = new XMLHttpRequest();
-            xhr.open('GET', '/inventory-' + userId, true);
-            xhr.onreadystatechange = function() {
-                if (xhr.readyState === 4) {
-                    if (xhr.status === 200) {
-                        const text = xhr.responseText;
-                        if (text.indexOf('inventory') !== -1) {
-                            showAlert('Check inventory page to delete items', 'info');
-                        }
-                    } else {
-                        showAlert('Error accessing inventory', 'danger');
-                    }
-                }
-            };
-            xhr.send();
-        }
+        const alertDiv = document.createElement("div");
+        alertDiv.className =
+          "alert alert-" + type + " alert-dismissible fade show position-fixed";
+        alertDiv.style.top = "20px";
+        alertDiv.style.right = "20px";
+        alertDiv.style.zIndex = "1050";
+        alertDiv.innerHTML =
+          message +
+          '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+        document.body.appendChild(alertDiv);
 
-        function checkStockAlerts() {
-            const xhr = new XMLHttpRequest();
-            xhr.open('GET', '/stock-alerts-' + userId, true);
-            xhr.onreadystatechange = function() {
-                if (xhr.readyState === 4) {
-                    if (xhr.status === 200) {
-                        const data = JSON.parse(xhr.responseText);
-                        if (data.success) {
-                            const expiring = data.alerts.expiring;
-                            const lowStock = data.alerts.lowStock;
-                            const totalAlerts = data.alerts.totalAlerts;
-                            
-                            if (totalAlerts === 0) {
-                                showAlert('No stock alerts - everything looks good!', 'success');
-                            } else {
-                                let message = totalAlerts + ' alerts: ';
-                                if (expiring.length > 0) {
-                                    message += expiring.length + ' expiring items, ';
-                                }
-                                if (lowStock.length > 0) {
-                                    message += lowStock.length + ' low stock items';
-                                }
-                                showAlert(message, 'warning');
-                            }
-                        }
-                    } else {
-                        showAlert('Error checking alerts', 'danger');
+        setTimeout(function () {
+          alertDiv.remove();
+        }, 5000);
+      }
+
+      function deleteLastRecipe() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", "/recipes-" + userId, true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+              const data = JSON.parse(xhr.responseText);
+              if (data.recipes && data.recipes.length > 0) {
+                const lastRecipe = data.recipes[data.recipes.length - 1];
+
+                const deleteXhr = new XMLHttpRequest();
+                deleteXhr.open(
+                  "DELETE",
+                  "/recipe-" + lastRecipe.recipeId + "-" + userId,
+                  true
+                );
+                deleteXhr.onreadystatechange = function () {
+                  if (deleteXhr.readyState === 4) {
+                    if (deleteXhr.status === 200) {
+                      const result = JSON.parse(deleteXhr.responseText);
+                      if (result.success) {
+                        showAlert(
+                          "Last recipe deleted successfully!",
+                          "success"
+                        );
+                        setTimeout(function () {
+                          location.reload();
+                        }, 1000);
+                      }
                     }
+                  }
+                };
+                deleteXhr.send();
+              }
+            } else {
+              showAlert("Error deleting recipe", "danger");
+            }
+          }
+        };
+        xhr.send();
+      }
+
+      function deleteLastItem() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", "/inventory-" + userId, true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+              const text = xhr.responseText;
+              if (text.indexOf("inventory") !== -1) {
+                showAlert("Check inventory page to delete items", "info");
+              }
+            } else {
+              showAlert("Error accessing inventory", "danger");
+            }
+          }
+        };
+        xhr.send();
+      }
+
+      function checkStockAlerts() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", "/stock-alerts-" + userId, true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+              const data = JSON.parse(xhr.responseText);
+              if (data.success) {
+                const expiring = data.alerts.expiring;
+                const lowStock = data.alerts.lowStock;
+                const totalAlerts = data.alerts.totalAlerts;
+
+                if (totalAlerts === 0) {
+                  showAlert(
+                    "No stock alerts - everything looks good!",
+                    "success"
+                  );
+                } else {
+                  let message = totalAlerts + " alerts: ";
+                  if (expiring.length > 0) {
+                    message += expiring.length + " expiring items, ";
+                  }
+                  if (lowStock.length > 0) {
+                    message += lowStock.length + " low stock items";
+                  }
+                  showAlert(message, "warning");
                 }
-            };
-            xhr.send();
-        }
+              }
+            } else {
+              showAlert("Error checking alerts", "danger");
+            }
+          }
+        };
+        xhr.send();
+      }
     </script>
-</body>
+  </body>
 </html>

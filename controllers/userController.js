@@ -47,7 +47,6 @@ exports.getLogin = (req, res) => {
 exports.postLogin = async (req, res) => {
   try {
     const { email, password } = req.body;
-
     if (!email || !password) {
       return res.json({
         success: false,
@@ -62,12 +61,14 @@ exports.postLogin = async (req, res) => {
         message: "No account found with that email",
       });
     }
-
     if (user.password !== password) {
       return res.json({ success: false, message: "Incorrect password" });
     }
 
-    req.session.userId = user._id;
+    req.session.userMongoId = user._id;
+    req.session.userId = user.userId;
+    req.session.fullname = user.fullname;
+    req.session.email = user.email;
     req.session.role = user.role;
 
     return res.json({ success: true, message: "Login successful" });
@@ -84,7 +85,6 @@ exports.logout = (req, res) => {
       return res.status(500).json({ success: false, message: "Server error" });
     }
     res.clearCookie("connect.sid");
-
-    return res.redirect("/login");
+    return res.redirect("/login-34676031");
   });
 };

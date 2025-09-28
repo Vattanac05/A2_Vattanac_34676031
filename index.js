@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const session = require("express-session");
 
 const userRoutes = require("./routes/userRoutes");
+const homeRoutes = require("./routes/homeRoutes");
 
 const app = express();
 const PORT = 5000;
@@ -118,6 +119,8 @@ let userInventory = [
 
 app.use("/", userRoutes);
 app.use(isAuthenticated);
+app.use("/", homeRoutes);
+
 function generateRecipeId() {
   const num = (recipes.length + 1).toString();
   let paddedNum = "";
@@ -238,60 +241,6 @@ function validateInventoryData(req, res, next) {
 
   next();
 }
-
-app.get("/", function (req, res) {
-  const userRecipes = [];
-  for (let i = 0; i < recipes.length; i++) {
-    if (recipes[i].chef === STATIC_USER_ID) {
-      userRecipes.push(recipes[i]);
-    }
-  }
-
-  const userItems = [];
-  for (let i = 0; i < userInventory.length; i++) {
-    if (userInventory[i].userId === STATIC_USER_ID) {
-      userItems.push(userInventory[i]);
-    }
-  }
-
-  let totalValue = 0;
-  for (let i = 0; i < userItems.length; i++) {
-    totalValue = totalValue + userItems[i].cost;
-  }
-
-  const cuisines = [];
-  for (let i = 0; i < userRecipes.length; i++) {
-    let found = false;
-    for (let j = 0; j < cuisines.length; j++) {
-      if (cuisines[j] === userRecipes[i].cuisineType) {
-        found = true;
-        break;
-      }
-    }
-    if (!found) {
-      cuisines.push(userRecipes[i].cuisineType);
-    }
-  }
-
-  const roundedValue = Math.round(totalValue * 100) / 100;
-
-  let userName = "";
-  for (let i = 0; i < STATIC_USER_ID.length; i++) {
-    if (STATIC_USER_ID[i] === "-") {
-      break;
-    }
-    userName = userName + STATIC_USER_ID[i];
-  }
-
-  res.render("homepage", {
-    totalRecipes: userRecipes.length,
-    totalInventoryItems: userItems.length,
-    inventoryValue: roundedValue,
-    totalCuisines: cuisines.length,
-    userName: userName,
-    userId: STATIC_USER_ID,
-  });
-});
 
 app.get("/recipes-" + STATIC_USER_ID, function (req, res) {
   const { search, difficulty, cuisineType, mealType } = req.query;
